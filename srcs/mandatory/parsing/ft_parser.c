@@ -1,0 +1,89 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   ft_parser.c                                        :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: mersahin <mersahin@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2022/12/13 14:15:35 by mersahin          #+#    #+#             */
+/*   Updated: 2024/03/07 17:33:10 by mersahin         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "../../includes/cub3d.h"
+
+static t_map	ft_init_map(void)
+{
+	t_map	map;
+
+	map.matrix = ft_calloc(1, sizeof(char *));
+	map.height = 0;
+	map.width = 0;
+	if (!map.matrix)
+		ft_error("malloc error");
+	return (map);
+}
+
+static void	ft_fill_matrix(t_map *map, int fd)
+{
+	char		*line;
+	bool		reading_map;
+
+	reading_map = false;
+	while (1)
+	{
+		line = get_next_line(fd);
+		if (!line)
+			break ;
+		line = ft_free_to_trim(line, "\t\n");
+		if (ft_is_line_valid(line))
+		{
+			reading_map = true;
+			map->matrix = ft_strsjoin(map->matrix, ft_strdup(line));
+			if (ft_strlen(line) > map->width)
+				map->width = ft_strlen(line);
+			map->height++;
+		}
+		else if (reading_map)
+		{
+			free(line);
+			ft_error("invalid map");
+		}
+		free(line);
+	}
+}
+
+static void	ft_normalise_width(t_map map)
+{
+	int	i;
+	int	j;
+
+	i = 0;
+	while (i < map.height)
+	{
+		j = ft_strlen(map.matrix[i]);
+		while (j < map.width)
+		{
+			map.matrix[i] = ft_free_to_join(map.matrix[i], "1");
+			j++;
+		}
+		i++;
+	}
+}
+
+t_map	ft_map_parser(char *path)
+{
+	int			fd;
+	t_map		map;
+
+	fd = open(path, O_RDONLY);
+	if (fd < 0)
+		ft_error("file not found");
+	map = ft_init_map();
+	ft_fill_matrix(&map, fd);
+	close(fd);
+	ft_is_map_valid(map);
+	ft_normalise_width(map);
+	ft_find_player(&map);
+	return (map);
+}
